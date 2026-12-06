@@ -2,6 +2,10 @@
 
 两个可以直接在浏览器里打开的单文件 3D 圣诞树，基于 Three.js。
 
+## 在线演示
+
+<https://shuxue198.github.io/christmas-tree-collection/>
+
 ## 1. 星尘圣诞树（推荐）
 
 [`christmas-tree-particles.html`](./christmas-tree-particles.html)

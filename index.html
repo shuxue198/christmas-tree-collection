@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圣诞树合集</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 48px 20px;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #eaf2ff;
+    background: radial-gradient(circle at 50% 0%, #162446 0%, #080e1c 55%, #03050d 100%);
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 36px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: 4px; text-shadow: 0 0 24px rgba(255,180,120,.35); }
+  header p { margin: 10px 0 0; color: #8fa3bf; font-size: 14px; letter-spacing: 1px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  .card {
+    display: block; text-decoration: none; color: inherit; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.14); border-radius: 18px;
+    background: rgba(255,255,255,.05); backdrop-filter: blur(10px);
+    transition: transform .25s, border-color .25s, box-shadow .25s;
+  }
+  .card:hover { transform: translateY(-5px); border-color: rgba(255,190,140,.5); box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+  .card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #050912; }
+  .card-body { padding: 20px 22px 24px; }
+  .card h2 { margin: 0 0 8px; font-size: 19px; letter-spacing: 1px; }
+  .card p { margin: 0 0 16px; color: #a9bad4; font-size: 13px; line-height: 1.7; }
+  .tag {
+    display: inline-block; font-size: 11px; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.2); color: #ffd9a8; background: rgba(255,180,100,.08);
+  }
+  footer { margin-top: 36px; text-align: center; color: #6f829e; font-size: 12px; }
+  code { color: #9fb8e0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎄 圣诞树合集</h1>
+    <p>两款可交互的 3D 圣诞树 · 点击卡片直接进入</p>
+  </header>
+  <main class="cards">
+    <a class="card" href="./christmas-tree-particles.html">
+      <img src="./particles_tree.png" alt="星尘圣诞树">
+      <div class="card-body">
+        <h2>星尘圣诞树</h2>
+        <p>46000 个粒子聚成冷杉树形，点击「绽放星尘」后散成满天星云，再点中央按钮重新聚合。</p>
+        <span class="tag">粒子 · 绽放 / 聚合</span>
+      </div>
+    </a>
+    <a class="card" href="./christmas-tree.html">
+      <img src="./final_preview.png" alt="写实冷杉圣诞树">
+      <div class="card-body">
+        <h2>写实冷杉圣诞树</h2>
+        <p>14 层独立枝条与细密针叶，彩灯缠绕、枝上覆雪；点击按钮让枝条逐层展开。</p>
+        <span class="tag">写实 · 枝条展开</span>
+      </div>
+    </a>
+  </main>
+  <footer>基于 <code>Three.js</code> · <a href="./README.md" style="color:#8fa3bf">项目说明</a></footer>
+</div>
+</body>
+</html>
