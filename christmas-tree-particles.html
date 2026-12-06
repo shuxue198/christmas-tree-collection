@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星尘圣诞树 · 绽放 / 聚合</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #eaf2ff; }
+  #scene { width: 100vw; height: 100vh; display: block; }
+  .title { position: fixed; top: 22px; left: 26px; z-index: 10; pointer-events: none; }
+  .title h1 { margin: 0; font-size: 19px; font-weight: 500; letter-spacing: 3px; color: #f3e6ff; text-shadow: 0 0 18px rgba(255,120,200,.4); }
+  .title p { margin: 5px 0 0; font-size: 11px; color: #8fa3bf; letter-spacing: 1px; }
+  .panel {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    display: flex; gap: 10px; padding: 9px 13px; z-index: 10;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 999px; backdrop-filter: blur(12px);
+  }
+  .panel button {
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07);
+    color: #fff; padding: 9px 19px; border-radius: 999px; cursor: pointer;
+    font-size: 13px; letter-spacing: .5px; transition: .2s;
+  }
+  .panel button:hover { background: rgba(255,255,255,.18); transform: translateY(-1px); }
+  .panel button.active { background: #8b3a8f; border-color: #e487e8; box-shadow: 0 0 14px rgba(180,80,200,.45); }
+  .hint {
+    position: fixed; bottom: 32px; right: 24px; z-index: 10; pointer-events: none;
+    font-size: 12px; color: #cbd8ef; padding: 6px 14px; border-radius: 999px;
+    background: rgba(10,16,30,.5); border: 1px solid rgba(255,255,255,.1); white-space: nowrap;
+  }
+  #reform {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 64px; height: 64px; border-radius: 50%; z-index: 12;
+    border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.08);
+    backdrop-filter: blur(6px); cursor: pointer; opacity: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; transition: opacity .35s, background .2s;
+  }
+  #reform:hover { background: rgba(255,255,255,.2); }
+  #reform::after {
+    content: ''; width: 0; height: 0; margin-left: 5px;
+    border-left: 15px solid #fff; border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+  }
+  #loading, #error { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #03050d; z-index: 20; font-size: 15px; color: #aebfd8; }
+  #error { display: none; color: #ff9aa6; padding: 30px; text-align: center; }
+  .spinner { width: 30px; height: 30px; border: 3px solid rgba(255,255,255,.12); border-top-color: #e487e8; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="loading"><div class="spinner"></div><span>正在汇聚星尘…</span></div>
+<div id="error"></div>
+<canvas id="scene"></canvas>
+<div class="title"><h1>星尘圣诞树</h1><p>点击绽放 · 拖动旋转 · 快速挥动鼠标也能触发</p></div>
+<div class="hint" id="hint">聚合状态 · 点击「绽放星尘」</div>
+<div class="panel">
+  <button id="btnBurst">绽放星尘</button>
+  <button id="btnRotate" class="active">自动旋转</button>
+</div>
+<div id="reform" title="重新聚合"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ================= 场景 =================
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03050d);
+scene.fog = new THREE.FogExp2(0x03050d, 0.011);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 250);
+camera.position.set(0, 5.2, 17.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.target.set(0, 4.4, 0);
+controls.minDistance = 8;
+controls.maxDistance = 38;
+controls.maxPolarAngle = Math.PI * 0.62;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.55;
+
+// ================= 星空背景 =================
+const bgCount = 1400;
+const bgPos = new Float32Array(bgCount * 3);
+for (let i = 0; i < bgCount; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const b = Math.acos(2 * Math.random() - 1);
+  const r = 60 + Math.random() * 60;
+  bgPos[i * 3] = Math.sin(b) * Math.cos(a) * r;
+  bgPos[i * 3 + 1] = Math.cos(b) * r * 0.9 + 8;
+  bgPos[i * 3 + 2] = Math.sin(b) * Math.sin(a) * r;
+}
+const bgGeo = new THREE.BufferGeometry();
+bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+scene.add(new THREE.Points(bgGeo, new THREE.PointsMaterial({ color: 0x8fa8d8, size: 0.34, transparent: true, opacity: 0.6, depthWrite: false, sizeAttenuation: true })));
+
+// ================= 柔光粒子纹理 =================
+const dotCanvas = document.createElement('canvas');
+dotCanvas.width = dotCanvas.height = 64;
+const dctx = dotCanvas.getContext('2d');
+const dg = dctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+dg.addColorStop(0, 'rgba(255,255,255,1)');
+dg.addColorStop(0.25, 'rgba(255,255,255,.85)');
+dg.addColorStop(0.6, 'rgba(255,255,255,.22)');
+dg.addColorStop(1, 'rgba(255,255,255,0)');
+dctx.fillStyle = dg;
+dctx.fillRect(0, 0, 64, 64);
+const dotTexture = new THREE.CanvasTexture(dotCanvas);
+
+// ================= 粒子圣诞树 =================
+const COUNT = 46000;
+const positions = new Float32Array(COUNT * 3);
+const bursts = new Float32Array(COUNT * 3);
+const rands = new Float32Array(COUNT);
+const colors = new Float32Array(COUNT * 3);
+const cold = new THREE.Color(0x2f8cff);
+const bright = new THREE.Color(0xf5f8ff);
+const tmpColor = new THREE.Color();
+
+for (let i = 0; i < COUNT; i++) {
+  // 树形分布：y 越高半径越小，边缘粒子更密
+  const t = Math.pow(Math.random(), 1.25);
+  const y = 0.45 + t * 8.7;
+  const maxR = 3.45 * Math.pow(1 - t, 0.95);
+  const r = maxR * (0.18 + 0.82 * Math.pow(Math.random(), 0.32));
+  const a = Math.random() * Math.PI * 2;
+  positions[i * 3] = Math.cos(a) * r;
+  positions[i * 3 + 1] = y;
+  positions[i * 3 + 2] = Math.sin(a) * r;
+
+  // 绽放后：扩散成星云球
+  const br = 4.5 + Math.pow(Math.random(), 0.7) * 15;
+  const ba = Math.random() * Math.PI * 2;
+  const bb = Math.acos(2 * Math.random() - 1);
+  bursts[i * 3] = Math.sin(bb) * Math.cos(ba) * br;
+  bursts[i * 3 + 1] = 4.6 + Math.cos(bb) * br * 0.72;
+  bursts[i * 3 + 2] = Math.sin(bb) * Math.sin(ba) * br;
+
+  // 底部冷蓝 → 顶部暖白
+  tmpColor.copy(cold).lerp(bright, Math.pow(t, 0.72));
+  tmpColor.offsetHSL((Math.random() - 0.5) * 0.04, 0, (Math.random() - 0.5) * 0.12);
+  colors[i * 3] = tmpColor.r;
+  colors[i * 3 + 1] = tmpColor.g;
+  colors[i * 3 + 2] = tmpColor.b;
+  rands[i] = Math.random();
+}
+
+const treeGeo = new THREE.BufferGeometry();
+treeGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+treeGeo.setAttribute('aBurst', new THREE.BufferAttribute(bursts, 3));
+treeGeo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+treeGeo.setAttribute('aRand', new THREE.BufferAttribute(rands, 1));
+
+const treeUniforms = {
+  uTime: { value: 0 },
+  uProgress: { value: 0 },
+  uSize: { value: 8.5 },
+  uMap: { value: dotTexture }
+};
+const treeMat = new THREE.ShaderMaterial({
+  uniforms: treeUniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute vec3 aBurst;
+    attribute vec3 aColor;
+    attribute float aRand;
+    uniform float uTime;
+    uniform float uProgress;
+    uniform float uSize;
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main() {
+      float local = clamp((uProgress - aRand * 0.22) / 0.78, 0.0, 1.0);
+      local = local * local * (3.0 - 2.0 * local);
+      vec3 p = mix(position, aBurst, local);
+      p.x += sin(uTime * 0.7 + aRand * 31.0) * (0.035 + local * 0.16);
+      p.y += cos(uTime * 0.55 + aRand * 23.0) * (0.03 + local * 0.13);
+      p.z += sin(uTime * 0.45 + aRand * 17.0) * (0.035 + local * 0.16);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float twinkle = 0.72 + 0.28 * sin(uTime * 2.6 + aRand * 46.0);
+      gl_PointSize = uSize * twinkle * (1.0 + local * 0.5) * (16.0 / -mv.z);
+      vColor = aColor;
+      vAlpha = (0.58 - local * 0.2) * twinkle;
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D uMap;
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main() {
+      vec4 tex = texture2D(uMap, gl_PointCoord);
+      gl_FragColor = vec4(vColor * tex.rgb, tex.a * vAlpha);
+    }
+  `
+});
+scene.add(new THREE.Points(treeGeo, treeMat));
+
+// ================= 地面旋转光环 =================
+const rings = [];
+for (let k = 0; k < 3; k++) {
+  const N = 900;
+  const arr = new Float32Array(N * 3);
+  const baseR = 3.1 + k * 0.72;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 + Math.random() * 0.03;
+    const rr = baseR + (Math.random() - 0.5) * 0.42;
+    arr[i * 3] = Math.cos(a) * rr;
+    arr[i * 3 + 1] = 0.05 + k * 0.04 + Math.sin(a * 3 + k) * 0.06 + (Math.random() - 0.5) * 0.08;
+    arr[i * 3 + 2] = Math.sin(a) * rr * 0.93;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const m = new THREE.PointsMaterial({
+    color: k === 0 ? 0x7fc4ff : 0xa9c9ff, size: 0.095,
+    transparent: true, opacity: 0.92 - k * 0.16, depthWrite: false,
+    blending: THREE.AdditiveBlending, map: dotTexture
+  });
+  const pts = new THREE.Points(g, m);
+  pts.userData.speed = 0.12 + k * 0.07;
+  scene.add(pts);
+  rings.push(pts);
+}
+
+// ================= 顶部爱心 =================
+function heartShape(s) {
+  const h = new THREE.Shape();
+  h.moveTo(0, -0.38 * s);
+  h.bezierCurveTo(-0.62 * s, 0.12 * s, -0.5 * s, 0.72 * s, 0, 0.4 * s);
+  h.bezierCurveTo(0.5 * s, 0.72 * s, 0.62 * s, 0.12 * s, 0, -0.38 * s);
+  return h;
+}
+const heart = new THREE.Mesh(
+  new THREE.ShapeGeometry(heartShape(1), 32),
+  new THREE.MeshBasicMaterial({ color: 0xff5fa8, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })
+);
+heart.position.set(0, 9.6, 0);
+heart.scale.setScalar(0.52);
+scene.add(heart);
+
+const heartGlowCanvas = document.createElement('canvas');
+heartGlowCanvas.width = heartGlowCanvas.height = 128;
+const hctx = heartGlowCanvas.getContext('2d');
+const hg = hctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+hg.addColorStop(0, 'rgba(255,150,205,.45)');
+hg.addColorStop(0.35, 'rgba(240,110,190,.28)');
+hg.addColorStop(1, 'rgba(200,80,180,0)');
+hctx.fillStyle = hg;
+hctx.fillRect(0, 0, 128, 128);
+const heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(heartGlowCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+heartGlow.position.copy(heart.position);
+heartGlow.scale.set(2.0, 2.0, 1);
+scene.add(heartGlow);
+
+// ================= 树上的照片卡片 =================
+function photoTexture(text, hue) {
+  const c = document.createElement('canvas');
+  c.width = 180; c.height = 224;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f6f4f0';
+  x.fillRect(0, 0, 180, 224);
+  const g = x.createLinearGradient(12, 12, 168, 180);
+  g.addColorStop(0, `hsl(${hue},50%,60%)`);
+  g.addColorStop(1, `hsl(${hue + 35},50%,30%)`);
+  x.fillStyle = g;
+  x.fillRect(12, 12, 156, 168);
+  for (let i = 0; i < 26; i++) {
+    x.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.5})`;
+    const s = 1 + Math.random() * 2.5;
+    x.fillRect(Math.random() * 156 + 12, Math.random() * 168 + 12, s, s);
+  }
+  x.fillStyle = '#333';
+  x.font = 'bold 21px sans-serif';
+  x.textAlign = 'center';
+  x.fillText(text, 90, 205);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const photoTexts = ['Merry', '2026', 'Love', 'Wish', 'Joy', 'You'];
+const photos = [];
+for (let i = 0; i < photoTexts.length; i++) {
+  const y = 2.0 + i * 1.16;
+  const a = i * 2.31 + 0.4;
+  const t = (y - 0.45) / 8.7;
+  const r = 3.45 * Math.pow(1 - t, 0.95) * 0.92 + 0.25;
+  const treePos = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+  const burstPos = new THREE.Vector3((Math.random() - 0.5) * 17, 2 + Math.random() * 9, (Math.random() - 0.5) * 13);
+  const mat = new THREE.MeshBasicMaterial({ map: photoTexture(photoTexts[i], i * 54), transparent: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.9), mat);
+  mesh.position.copy(treePos);
+  scene.add(mesh);
+  photos.push({ mesh, treePos, burstPos });
+}
+
+// ================= 交互 =================
+let burstTarget = 0;
+let progress = 0;
+const btnBurst = document.getElementById('btnBurst');
+const btnRotate = document.getElementById('btnRotate');
+const hint = document.getElementById('hint');
+const reform = document.getElementById('reform');
+
+function toggleBurst() {
+  burstTarget = burstTarget > 0.5 ? 0 : 1;
+  btnBurst.textContent = burstTarget ? '重新聚合' : '绽放星尘';
+  hint.textContent = burstTarget ? '星尘绽放中 · 点击中心按钮可聚合' : '聚合状态 · 点击「绽放星尘」';
+}
+btnBurst.addEventListener('click', toggleBurst);
+reform.addEventListener('click', () => {
+  burstTarget = 0;
+  btnBurst.textContent = '绽放星尘';
+  hint.textContent = '聚合状态 · 点击「绽放星尘」';
+});
+btnRotate.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  btnRotate.classList.toggle('active', controls.autoRotate);
+});
+controls.addEventListener('start', () => { controls.autoRotate = false; btnRotate.classList.remove('active'); });
+
+// 快速挥动鼠标 = 手势绽放（拖拽旋转时不触发）
+let lastX = 0, lastY = 0, lastT = 0, dragging = false, lastTrigger = 0;
+controls.addEventListener('start', () => dragging = true);
+controls.addEventListener('end', () => dragging = false);
+addEventListener('mousemove', e => {
+  const now = performance.now();
+  if (dragging || now - lastT > 220) { lastX = e.clientX; lastY = e.clientY; lastT = now; return; }
+  const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+  const dt = now - lastT;
+  if (dist > 110 && dist / dt > 1.4 && now - lastTrigger > 1600) {
+    lastTrigger = now;
+    toggleBurst();
+  }
+  lastX = e.clientX; lastY = e.clientY; lastT = now;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ================= 动画 =================
+const clock = new THREE.Clock();
+let elapsed = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  progress += (burstTarget - progress) * Math.min(1, dt * 1.55);
+  treeUniforms.uTime.value = elapsed;
+  treeUniforms.uProgress.value = progress;
+
+  rings.forEach((r, i) => {
+    r.rotation.y += r.userData.speed * dt * (1 + progress * 0.8);
+    r.material.opacity = (0.92 - i * 0.16) * (1 - progress * 0.25);
+  });
+
+  heart.quaternion.copy(camera.quaternion);
+  heart.position.y = 9.6 + progress * 1.5 + Math.sin(elapsed * 1.5) * 0.06;
+  heart.scale.setScalar(0.52 * (1 + progress * 0.35) * (1 + Math.sin(elapsed * 2.4) * 0.05));
+  heartGlow.position.copy(heart.position);
+  heartGlow.scale.setScalar(2.0 * (1 + progress * 0.4));
+
+  photos.forEach((p, i) => {
+    const local = THREE.MathUtils.clamp((progress - i * 0.055) / (1 - i * 0.055), 0, 1);
+    p.mesh.position.lerpVectors(p.treePos, p.burstPos, local);
+    p.mesh.quaternion.copy(camera.quaternion);
+    p.mesh.rotateZ(Math.sin(elapsed * 0.8 + i) * (0.04 + local * 0.18));
+    p.mesh.scale.setScalar(1 + local * 0.12);
+  });
+
+  reform.style.opacity = String(THREE.MathUtils.clamp((progress - 0.55) * 3.2, 0, 1));
+  reform.style.pointerEvents = progress > 0.8 ? 'auto' : 'none';
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+if (new URLSearchParams(location.search).has('burst')) {
+  burstTarget = 1;
+  progress = 1;
+  btnBurst.textContent = '重新聚合';
+  hint.textContent = '星尘绽放中 · 点击中心按钮可聚合';
+}
+document.getElementById('loading').style.display = 'none';
+animate();
+</script>
+<script>
+window.addEventListener('error', function (e) {
+  if (String(e.message || '').includes('import') || String(e.filename || '').includes('cdn')) {
+    document.getElementById('loading').style.display = 'none';
+    const el = document.getElementById('error');
+    el.style.display = 'flex';
+    el.textContent = '3D 引擎加载失败，请检查网络后刷新页面（需要访问 cdn.jsdelivr.net）。';
+  }
+});
+</script>
+</body>
+</html>
