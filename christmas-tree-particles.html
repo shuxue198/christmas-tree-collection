@@ -30,18 +30,6 @@
     font-size: 12px; color: #cbd8ef; padding: 6px 14px; border-radius: 999px;
     background: rgba(10,16,30,.5); border: 1px solid rgba(255,255,255,.1); white-space: nowrap;
   }
-  #reform {
-    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
-    width: 64px; height: 64px; border-radius: 50%; z-index: 12;
-    border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.08);
-    backdrop-filter: blur(6px); cursor: pointer; opacity: 0; pointer-events: none;
-    display: flex; align-items: center; justify-content: center; transition: opacity .35s, background .2s;
-  }
-  #reform:hover { background: rgba(255,255,255,.2); }
-  #reform::after {
-    content: ''; width: 0; height: 0; margin-left: 5px;
-    border-left: 15px solid #fff; border-top: 10px solid transparent; border-bottom: 10px solid transparent;
-  }
   #loading, #error { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #03050d; z-index: 20; font-size: 15px; color: #aebfd8; }
   #error { display: none; color: #ff9aa6; padding: 30px; text-align: center; }
   .spinner { width: 30px; height: 30px; border: 3px solid rgba(255,255,255,.12); border-top-color: #e487e8; border-radius: 50%; animation: spin 1s linear infinite; }
@@ -66,7 +54,6 @@
   <button id="btnBurst">绽放星尘</button>
   <button id="btnRotate" class="active">自动旋转</button>
 </div>
-<div id="reform" title="重新聚合"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -319,19 +306,13 @@ let progress = 0;
 const btnBurst = document.getElementById('btnBurst');
 const btnRotate = document.getElementById('btnRotate');
 const hint = document.getElementById('hint');
-const reform = document.getElementById('reform');
 
 function toggleBurst() {
   burstTarget = burstTarget > 0.5 ? 0 : 1;
   btnBurst.textContent = burstTarget ? '重新聚合' : '绽放星尘';
-  hint.textContent = burstTarget ? '星尘绽放中 · 点击中心按钮可聚合' : '聚合状态 · 点击「绽放星尘」';
+  hint.textContent = burstTarget ? '星尘绽放中 · 点击底部按钮聚合' : '聚合状态 · 点击「绽放星尘」';
 }
 btnBurst.addEventListener('click', toggleBurst);
-reform.addEventListener('click', () => {
-  burstTarget = 0;
-  btnBurst.textContent = '绽放星尘';
-  hint.textContent = '聚合状态 · 点击「绽放星尘」';
-});
 btnRotate.addEventListener('click', () => {
   controls.autoRotate = !controls.autoRotate;
   btnRotate.classList.toggle('active', controls.autoRotate);
@@ -391,9 +372,6 @@ function animate() {
     p.mesh.scale.setScalar(1 + local * 0.12);
   });
 
-  reform.style.opacity = String(THREE.MathUtils.clamp((progress - 0.55) * 3.2, 0, 1));
-  reform.style.pointerEvents = progress > 0.8 ? 'auto' : 'none';
-
   controls.update();
   renderer.render(scene, camera);
 }
@@ -402,7 +380,7 @@ if (new URLSearchParams(location.search).has('burst')) {
   burstTarget = 1;
   progress = 1;
   btnBurst.textContent = '重新聚合';
-  hint.textContent = '星尘绽放中 · 点击中心按钮可聚合';
+  hint.textContent = '星尘绽放中 · 点击底部按钮聚合';
 }
 document.getElementById('loading').style.display = 'none';
 animate();
